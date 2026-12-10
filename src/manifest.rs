@@ -1,4 +1,4 @@
-//! The package manifest (a NuGet nuspec), kept next to the exe as `sq.version`.
+//! The package manifest (a `NuGet` nuspec), kept next to the exe as `sq.version`.
 //!
 //! Only a few plain elements are read and written, so this does not pull in an XML parser.
 

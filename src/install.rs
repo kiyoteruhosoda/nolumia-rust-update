@@ -134,13 +134,13 @@ mod imp {
         let _ = std::fs::remove_dir_all(&fresh);
         let _ = std::fs::remove_dir_all(&old);
         copy_tree(src, &fresh)?;
-        if current.exists() {
-            if let Err(e) = std::fs::rename(&current, &old) {
-                let _ = std::fs::remove_dir_all(&fresh);
-                return Err(Error::Install(format!(
-                    "the installed copy is in use ({e}). Close it and run Setup again."
-                )));
-            }
+        if current.exists()
+            && let Err(e) = std::fs::rename(&current, &old)
+        {
+            let _ = std::fs::remove_dir_all(&fresh);
+            return Err(Error::Install(format!(
+                "the installed copy is in use ({e}). Close it and run Setup again."
+            )));
         }
         std::fs::rename(&fresh, &current).map_err(io_err(&current))?;
         let _ = std::fs::remove_dir_all(&old);

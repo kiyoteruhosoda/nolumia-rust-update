@@ -120,8 +120,8 @@ fn write_release_lists(out: &Path, m: &Manifest, nupkg: &Path) -> Result<PathBuf
 
 fn hashes(path: &Path) -> Result<(String, String, u64), Error> {
     let mut f = std::fs::File::open(path).map_err(io_err(path))?;
-    let mut s1 = Sha1::new();
-    let mut s256 = Sha256::new();
+    let mut sha1_hasher = Sha1::new();
+    let mut sha256_hasher = Sha256::new();
     let mut size = 0u64;
     let mut buf = vec![0u8; 64 * 1024];
     loop {
@@ -129,11 +129,11 @@ fn hashes(path: &Path) -> Result<(String, String, u64), Error> {
         if n == 0 {
             break;
         }
-        s1.update(&buf[..n]);
-        s256.update(&buf[..n]);
+        sha1_hasher.update(&buf[..n]);
+        sha256_hasher.update(&buf[..n]);
         size += n as u64;
     }
-    Ok((hex(&s1.finalize()), hex(&s256.finalize()), size))
+    Ok((hex(&sha1_hasher.finalize()), hex(&sha256_hasher.finalize()), size))
 }
 
 /// The files under `dir`, relative with `/`, sorted; without a manifest or updater state that
@@ -214,7 +214,7 @@ mod tests {
 
     fn names(path: &Path) -> Vec<String> {
         let zip = zip::ZipArchive::new(std::fs::File::open(path).expect("open")).expect("zip");
-        let mut v: Vec<String> = zip.file_names().map(str::to_string).collect();
+        let mut v: Vec<String> = zip.file_names().map(|n| n.expect("name").into_owned()).collect();
         v.sort();
         v
     }

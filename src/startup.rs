@@ -57,10 +57,11 @@ pub fn startup(app: &AppInfo, options: StartupOptions, on_hook: impl FnOnce(Hook
         return;
     };
     inst.clean_up();
-    if options.apply_pending_on_start && inst.pending_version().is_some() {
-        if let Ok(Some(_)) = inst.apply_on_exit(Some(&args)) {
-            std::process::exit(0);
-        }
+    if options.apply_pending_on_start
+        && inst.pending_version().is_some()
+        && let Ok(Some(_)) = inst.apply_on_exit(Some(&args))
+    {
+        std::process::exit(0);
     }
 }
 

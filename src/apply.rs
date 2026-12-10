@@ -70,7 +70,11 @@ impl Installation {
         for rel in previous_files(&list).difference(&files) {
             moves.retire(rel);
         }
-        let text: String = files.iter().map(|f| format!("{}\n", f.display())).collect();
+        let text = files.iter().fold(String::new(), |mut text, f| {
+            text.push_str(&f.display().to_string());
+            text.push('\n');
+            text
+        });
         std::fs::write(&list, text).map_err(io_err(&list))?;
         let _ = std::fs::remove_file(self.pending_version_file());
         let _ = remove_dir_if_any(&pending);
@@ -111,11 +115,11 @@ pub(crate) fn run_helper(args: &[String], main_exe: &str) -> Result<(), Error> {
     };
     let dir = PathBuf::from(dir);
     let mut log = Log::open(&dir.join(STATE_DIR).join("apply.log"));
-    if let Ok(pid) = pid.parse::<u32>() {
-        if !sys::wait_for_exit(pid, WAIT_FOR_EXIT) {
-            log.line(&format!("process {pid} did not exit; nothing changed"));
-            return Err(Error::Install("the app did not exit".into()));
-        }
+    if let Ok(pid) = pid.parse::<u32>()
+        && !sys::wait_for_exit(pid, WAIT_FOR_EXIT)
+    {
+        log.line(&format!("process {pid} did not exit; nothing changed"));
+        return Err(Error::Install("the app did not exit".into()));
     }
     let result = match Installation::at(&dir) {
         Some(inst) => inst.apply_pending(),
@@ -131,12 +135,12 @@ pub(crate) fn run_helper(args: &[String], main_exe: &str) -> Result<(), Error> {
         }
         Err(e) => log.line(&format!("not installed: {e}")),
     }
-    if let Some((flag, restart)) = rest.split_first() {
-        if flag == RESTART_ARG {
-            let exe = dir.join(main_exe);
-            if let Err(e) = sys::spawn_detached(&exe, restart, &dir) {
-                log.line(&format!("could not start {}: {e}", exe.display()));
-            }
+    if let Some((flag, restart)) = rest.split_first()
+        && flag == RESTART_ARG
+    {
+        let exe = dir.join(main_exe);
+        if let Err(e) = sys::spawn_detached(&exe, restart, &dir) {
+            log.line(&format!("could not start {}: {e}", exe.display()));
         }
     }
     result.map(|_| ())
