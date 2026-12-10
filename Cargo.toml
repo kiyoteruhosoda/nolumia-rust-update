@@ -1,0 +1,55 @@
+[package]
+name = "nolumia-update"
+version = "0.1.0"
+edition = "2024"
+rust-version = "1.89"
+license = "MIT"
+description = "Self-made updater and installer for small Windows desktop apps: check a feed, download, swap files after exit, install with shortcuts"
+repository = "https://github.com/kiyoteruhosoda/nolumia-update"
+publish = false
+
+[features]
+# The packer used by CI (`nolumia-pack`). Apps do not need it.
+pack = ["dep:sha1"]
+
+[[bin]]
+name = "nolumia-pack"
+path = "src/bin/nolumia-pack.rs"
+required-features = ["pack"]
+
+[dependencies]
+semver = "1"
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+sha2 = "0.11"
+sha1 = { version = "0.11", optional = true }
+ureq = "3"
+zip = { version = "9.9", default-features = false, features = ["deflate"] }
+
+[target.'cfg(windows)'.dependencies]
+winreg = "0.56"
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.101"
+features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_System_Com",
+    "Win32_System_Threading",
+    "Win32_UI_Shell",
+    "Win32_UI_Shell_Common",
+    "Win32_UI_WindowsAndMessaging",
+]
+
+[dev-dependencies]
+tempfile = "3"
+
+[lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+module_name_repetitions = "allow"
+missing_errors_doc = "allow"
+missing_panics_doc = "allow"
+unwrap_used = "warn"
