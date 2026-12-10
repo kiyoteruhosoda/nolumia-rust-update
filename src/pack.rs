@@ -169,8 +169,8 @@ fn options() -> SimpleFileOptions {
 }
 
 fn write_zip(path: &Path, fill: impl FnOnce(&mut Zip) -> Result<(), Error>) -> Result<(), Error> {
-    let file = std::fs::File::create(path).map_err(io_err(path))?;
-    let mut zip = zip::ZipWriter::new(file);
+    let out = std::fs::File::create(path).map_err(io_err(path))?;
+    let mut zip = zip::ZipWriter::new(out);
     fill(&mut zip)?;
     zip.finish().map_err(|e| Error::Package(e.to_string()))?;
     Ok(())
