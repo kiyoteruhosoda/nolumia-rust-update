@@ -13,6 +13,8 @@ place of Velopack in RustEdit and ArcFolder, and stays compatible with copies Ve
   Settings ▸ Apps.
 - **Pack** (CI, feature `pack`): `nolumia-pack` writes the nupkg, `releases.win.json`, and the
   Portable and Setup zips.
+- **Release notes**: `nolumia-pack --notes notes.md` puts what changed into `releases.win.json`
+  (Velopack's `NotesMarkdown` field); a found `Release` carries it as `notes`, for the app to show.
 
 ```rust
 const APP: nolumia_update::AppInfo = nolumia_update::AppInfo {
@@ -37,8 +39,8 @@ fn main() {
 Packing in CI:
 
 ```sh
-cargo install --locked --git https://github.com/kiyoteruhosoda/nolumia-update --tag v0.1.0 --features pack nolumia-update
-nolumia-pack --id RustEdit --version 0.4.460 --main-exe rustedit.exe --dir pack --out Releases
+cargo install --locked --git https://github.com/kiyoteruhosoda/nolumia-update --tag v0.2.0 --features pack nolumia-update
+nolumia-pack --id RustEdit --version 0.4.460 --main-exe rustedit.exe --dir pack --out Releases --notes notes.md
 ```
 
 MIT License.
