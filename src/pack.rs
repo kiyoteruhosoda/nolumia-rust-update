@@ -26,6 +26,8 @@ pub struct PackSpec {
     /// The app's files, as they are to be laid out next to the exe.
     pub dir: PathBuf,
     pub out: PathBuf,
+    /// What changed in this version (Markdown), shown by the app before it updates. May be empty.
+    pub notes: String,
 }
 
 /// The files written, by role.
@@ -82,7 +84,7 @@ pub fn pack(spec: &PackSpec) -> Result<Packed, Error> {
         add_bytes(zip, &format!("{folder}{MANIFEST_FILE}"), xml.as_bytes())
     })?;
 
-    let releases = write_release_lists(&spec.out, m, &nupkg)?;
+    let releases = write_release_lists(&spec.out, m, &nupkg, &spec.notes)?;
     Ok(Packed {
         nupkg,
         releases,
@@ -92,7 +94,7 @@ pub fn pack(spec: &PackSpec) -> Result<Packed, Error> {
 }
 
 /// `releases.win.json` (read by this library and by Velopack) and `RELEASES` (older Velopack).
-fn write_release_lists(out: &Path, m: &Manifest, nupkg: &Path) -> Result<PathBuf, Error> {
+fn write_release_lists(out: &Path, m: &Manifest, nupkg: &Path, notes: &str) -> Result<PathBuf, Error> {
     let (sha1, sha256, size) = hashes(nupkg)?;
     let file_name = nupkg
         .file_name()
@@ -107,6 +109,7 @@ fn write_release_lists(out: &Path, m: &Manifest, nupkg: &Path) -> Result<PathBuf
             sha1: sha1.to_ascii_uppercase(),
             sha256: sha256.to_ascii_uppercase(),
             size,
+            notes_markdown: notes.to_string(),
         }],
     };
     let releases = out.join(RELEASES_FILE);
@@ -209,6 +212,7 @@ mod tests {
             manifest: manifest(version),
             dir,
             out: root.join(format!("out-{version}")),
+            notes: format!("- Version {version}"),
         }
     }
 
@@ -245,6 +249,7 @@ mod tests {
         let found = newest(&list, "Demo", "1.0.0").expect("ok").expect("found");
         assert_eq!(found.file_name, "Demo-1.0.1-full.nupkg");
         assert_eq!(found.size, std::fs::metadata(&packed.nupkg).expect("meta").len());
+        assert_eq!(found.notes, "- Version 1.0.1");
     }
 
     #[test]

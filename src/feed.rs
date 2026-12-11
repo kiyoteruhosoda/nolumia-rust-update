@@ -25,6 +25,10 @@ pub struct Asset {
     #[serde(rename = "SHA256", default)]
     pub sha256: String,
     pub size: u64,
+    /// What changed in this version, as Markdown. Velopack's field of the same name, so copies with
+    /// Velopack inside read the list as before.
+    #[serde(rename = "NotesMarkdown", default, skip_serializing_if = "String::is_empty")]
+    pub notes_markdown: String,
 }
 
 #[derive(Debug, Serialize, Deserialize)]
@@ -40,6 +44,8 @@ pub struct Release {
     pub file_name: String,
     pub sha256: String,
     pub size: u64,
+    /// What changed in this version (Markdown), empty when the feed says nothing.
+    pub notes: String,
 }
 
 /// The newest full package of `id` that is newer than `current`, if any.
@@ -69,6 +75,7 @@ pub fn newest(list: &ReleaseList, id: &str, current: &str) -> Result<Option<Rele
         file_name: asset.file_name.clone(),
         sha256: asset.sha256.to_ascii_lowercase(),
         size: asset.size,
+        notes: asset.notes_markdown.clone(),
     }))
 }
 
@@ -171,6 +178,19 @@ mod tests {
     }
 
     #[test]
+    fn carries_the_release_notes_and_reads_a_list_without_them() {
+        let mut l = list();
+        l.assets[0].notes_markdown = "- Faster search\n- 検索が速くなりました".into();
+        let found = newest(&l, "RustEdit", "0.4.400").expect("ok").expect("found");
+        assert_eq!(found.notes, "- Faster search\n- 検索が速くなりました");
+        let json = serde_json::to_string(&l).expect("json");
+        assert!(json.contains("\"NotesMarkdown\""), "{json}");
+        // A list written before notes existed still reads, with none.
+        let found = newest(&list(), "RustEdit", "0.4.400").expect("ok").expect("found");
+        assert_eq!(found.notes, "");
+    }
+
+    #[test]
     fn nothing_when_up_to_date() {
         assert_eq!(newest(&list(), "RustEdit", "0.4.459").expect("ok"), None);
         assert_eq!(newest(&list(), "RustEdit", "0.5.0").expect("ok"), None);
@@ -190,6 +210,7 @@ mod tests {
             file_name: "a".into(),
             sha256: "ab".repeat(32),
             size: 3,
+            notes: String::new(),
         };
         assert!(verify(&r, 3, &"AB".repeat(32)).is_ok());
         assert!(matches!(verify(&r, 4, &"ab".repeat(32)), Err(Error::Mismatch(_))));
