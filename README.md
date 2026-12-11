@@ -39,7 +39,7 @@ fn main() {
 Packing in CI:
 
 ```sh
-cargo install --locked --git https://github.com/kiyoteruhosoda/nolumia-update --tag v0.2.0 --features pack nolumia-update
+cargo install --locked --git https://github.com/kiyoteruhosoda/nolumia-rust-update --tag v0.2.0 --features pack nolumia-update
 nolumia-pack --id RustEdit --version 0.4.460 --main-exe rustedit.exe --dir pack --out Releases --notes notes.md
 ```
 
